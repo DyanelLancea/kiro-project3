@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌿 My Garden</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <nav>
+    <a class="nav-brand" href="index.html">🌿 Botanica</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Greenhouse</a></li>
+      <li>
+        <a href="garden.html" class="active">
+          My Garden
+          <span class="garden-count" id="garden-count" style="display:none">0</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="hero">
+    <h1>🪴 My Garden</h1>
+    <p>Track your plants and keep them happy.</p>
+  </div>
+
+  <div class="container">
+    <h2 class="section-title" id="garden-title">My Plants</h2>
+    <div id="garden-content"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="js/catalog.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    function render() {
+      var garden = Storage.getGarden();
+      var content = document.getElementById('garden-content');
+      var title = document.getElementById('garden-title');
+
+      App.updateGardenBadge();
+
+      if (garden.length === 0) {
+        title.textContent = 'My Plants';
+        content.innerHTML =
+          '<div class="garden-empty">' +
+            '<span class="empty-icon">🌱</span>' +
+            '<h3 style="font-family:\'Playfair Display\',serif;margin-bottom:0.5rem;">Your garden is empty</h3>' +
+            '<p style="margin-bottom:1.5rem;">Head to the Greenhouse to adopt your first plant.</p>' +
+            '<a class="btn btn-primary" href="index.html">Browse Greenhouse</a>' +
+          '</div>';
+        return;
+      }
+
+      title.textContent = 'My Plants (' + garden.length + ')';
+
+      var listHtml = '<div class="garden-list">';
+
+      garden.forEach(function (entry) {
+        var plant = App.getPlantById(entry.id);
+        if (!plant) return;
+
+        var status = App.getWateringStatus(entry.lastWatered, plant.waterDays);
+        var lastWateredText = entry.lastWatered
+          ? 'Last watered: ' + App.formatDate(entry.lastWatered)
+          : 'Never watered';
+
+        listHtml +=
+          '<div class="garden-item" id="item-' + plant.id + '">' +
+            '<div class="garden-item-emoji">' + plant.emoji + '</div>' +
+            '<div class="garden-item-info">' +
+              '<h3>' + plant.name + '</h3>' +
+              '<div class="species">' + plant.species + '</div>' +
+              '<div class="watering-status">' +
+                '<div style="color:#555;font-size:0.8rem;margin-bottom:2px;">' + lastWateredText + '</div>' +
+                '<div class="next-water ' + status.cssClass + '">⏱ ' + status.label + '</div>' +
+                '<div style="font-size:0.78rem;color:#888;margin-top:2px;">💧 Schedule: ' + plant.water + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="garden-item-actions">' +
+              '<button class="btn btn-water" onclick="waterPlant(' + plant.id + ')">💧 Record Watering</button>' +
+              '<a class="btn btn-secondary" href="detail.html?id=' + plant.id + '">ℹ️ Details</a>' +
+              '<button class="btn btn-danger" onclick="removePlant(' + plant.id + ', \'' + plant.name.replace(/'/g, "\\'") + '\')">🗑 Remove</button>' +
+            '</div>' +
+          '</div>';
+      });
+
+      listHtml += '</div>';
+      content.innerHTML = listHtml;
+    }
+
+    function waterPlant(plantId) {
+      Storage.recordWatering(plantId);
+      var plant = App.getPlantById(plantId);
+      App.showToast('💧 ' + plant.name + ' watered! Great job.');
+      render();
+    }
+
+    function removePlant(plantId, plantName) {
+      if (!confirm('Remove ' + plantName + ' from your garden?')) return;
+      Storage.removePlant(plantId);
+      App.showToast('🗑 ' + plantName + ' removed from garden.');
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
